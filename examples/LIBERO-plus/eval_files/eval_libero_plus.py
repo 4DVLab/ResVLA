@@ -152,8 +152,11 @@ def eval_libero(args: Args) -> None:
                 continue
             if category_filter is not None and task_category.lower() not in category_filter:
                 continue
-            episode_key = f"{suite_name}::{task_name}::{0}"
-            if args.resume and episode_key in completed:
+            pending = [
+                idx for idx in range(args.num_trials_per_task)
+                if not args.resume or f"{suite_name}::{task_name}::{idx}" not in completed
+            ]
+            if not pending:
                 continue
 
             initial_states = _load_init_states_for_entry(task_name, suite_name)
@@ -165,7 +168,7 @@ def eval_libero(args: Args) -> None:
                 args.seed,
             )
 
-            for episode_idx in tqdm.tqdm(range(args.num_trials_per_task)):
+            for episode_idx in tqdm.tqdm(pending):
                 logging.info(f"\nTask: {task_description}")
 
                 client_model.reset(task_description=task_description)  # Reset the client connection
@@ -287,7 +290,7 @@ def eval_libero(args: Args) -> None:
                         "category_success_rate": category_success_rate,
                     },
                 )
-                completed.add(episode_key)
+                completed.add(f"{suite_name}::{task_name}::{episode_idx}")
 
                 logging.info(f"Success: {done}")
                 logging.info(f"# episodes completed so far: {total_episodes}")
